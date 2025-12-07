@@ -45,12 +45,12 @@ import { API_CONFIG } from '@/config';
 const tweets = ref([]);
 const loading = ref(false);
 
-// Carga la cache local de tweets para evitar latencia con Twitter.
+// Cargar tweets almacenados localmente (sin consumir API de Twitter)
 const fetchLocalFeed = async () => {
   loading.value = true;
   try {
     const response = await axios.get(
-      `${API_CONFIG.BASE_URL}${API_CONFIG.ENDPOINTS.TWITTER_FEED_LOCAL}`
+      `${API_CONFIG.BASE_URL}${API_CONFIG.ENDPOINTS.TWITTER_FEED}`
     );
 
     if (response.data.success) {
@@ -63,17 +63,26 @@ const fetchLocalFeed = async () => {
   }
 };
 
-// Solicita al servidor que consulte nuevas publicaciones y luego recarga la cache local.
+// Ejecutar consulta REAL a Twitter (solo al presionar el botón)
 const loadMore = async () => {
   loading.value = true;
   try {
-    await axios.get(`${API_CONFIG.BASE_URL}${API_CONFIG.ENDPOINTS.TWITTER_FEED}`);
+    const fetchResponse = await axios.post(
+      `${API_CONFIG.BASE_URL}${API_CONFIG.ENDPOINTS.TWITTER_FETCH}`
+    );
+
+    // Si Twitter devolvió restricción de tiempo (429)
+    if (fetchResponse.status === 429 || fetchResponse.data?.seconds_remaining) {
+      const remaining = fetchResponse.data.seconds_remaining;
+      alert(`Debes esperar ${remaining} segundos antes de cargar más tweets.`);
+    }
   } catch (error) {
-    console.error('Error requesting new tweets:', error);
+    console.error('Error fetching new tweets:', error);
   } finally {
-    await fetchLocalFeed();
+    await fetchLocalFeed(); // Recarga el feed local actualizado
   }
 };
+
 
 onMounted(() => {
   fetchLocalFeed();

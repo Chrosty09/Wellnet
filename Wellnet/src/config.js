@@ -23,8 +23,8 @@ export const API_CONFIG = {
     CHAT: '/api/chat/messages',
     SPOTIFY_SEARCH: '/api/spotify/search',
     SPOTIFY_SHARE: '/api/spotify/share',
-    TWITTER_FEED: '/api/twitter/feed',
-    TWITTER_FEED_LOCAL: '/api/twitter/feed/local'
+    TWITTER_FEED: '/api/twitter/feed',         // lee cache local
+    TWITTER_FETCH: '/api/twitter/fetch'        // consulta Twitter manualmente
   }
 };
 
