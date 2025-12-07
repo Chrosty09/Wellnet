@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#667eea">
+  <meta name="description" content="Plataforma de apoyo emocional entre estudiantes">
+  
+  <!-- PWA -->
+  <link rel="manifest" href="/manifest.json">
+  <link rel="apple-touch-icon" href="/icon-192.png">
+  
+  <!-- Prevenir zoom en inputs (iOS) -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  
+  <title>WellNet - Apoyo Emocional</title>
+
+  <script>
+    // Evita errores de serviceWorker en orígenes no seguros (HTTP).
+    (() => {
+      if (window.isSecureContext && 'serviceWorker' in navigator) return;
+      try {
+        Object.defineProperty(navigator, 'serviceWorker', {
+          value: {
+            ready: Promise.reject(new Error('Service workers requieren HTTPS')),
+            register: () => Promise.reject(new Error('Service workers requieren HTTPS')),
+            getRegistration: () => Promise.reject(new Error('Service workers requieren HTTPS')),
+            getRegistrations: () => Promise.resolve([])
+          },
+          writable: false
+        });
+      } catch (err) {
+        console.info('Service workers deshabilitados en este origen.', err);
+      }
+    })();
+  </script>
+</head>
+<body class="preload">
+  <div id="app"></div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
