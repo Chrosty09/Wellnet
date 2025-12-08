@@ -32,6 +32,16 @@
             rel="noopener"
           >Abrir en Spotify ↗</a>
         </div>
+        <div v-if="getEmbedUrl(selectedTrack)" class="embed-player">
+          <iframe
+            :src="getEmbedUrl(selectedTrack)"
+            width="100%"
+            height="152"
+            frameborder="0"
+            allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+            loading="lazy"
+          ></iframe>
+        </div>
         <textarea
           v-model="postContent"
           rows="3"
@@ -83,6 +93,23 @@
             >
               Crear post ✏️
             </button>
+            <button
+              @click="togglePreview(track)"
+              class="btn-preview"
+              :disabled="!track.id"
+            >
+              {{ previewTrackId === track.id ? 'Ocultar preview' : 'Preview ▶️' }}
+            </button>
+          </div>
+          <div v-if="previewTrackId === track.id && getEmbedUrl(track)" class="embed-player">
+            <iframe
+              :src="getEmbedUrl(track)"
+              width="100%"
+              height="152"
+              frameborder="0"
+              allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+              loading="lazy"
+            ></iframe>
           </div>
         </div>
       </div>
@@ -110,6 +137,7 @@ const loading = ref(false);
 const selectedTrack = ref(null);
 const postContent = ref('');
 const posting = ref(false);
+const previewTrackId = ref(null);
 
 const toast = ref({ show: false, message: '', type: 'info' });
 const showToast = (message, type = 'info', duration = 2500) => {
@@ -187,6 +215,17 @@ const startPost = (track) => {
   const artists = track.artists?.map(a => a.name).join(', ') || 'Artista desconocido';
   selectedTrack.value = track;
   postContent.value = `Estoy escuchando "${track.name}" de ${artists}. Escúchala aquí: ${spotifyUrl || ''}`.trim();
+};
+
+const getEmbedUrl = (track) => {
+  const id = track?.id;
+  if (!id) return '';
+  return `https://open.spotify.com/embed/track/${id}`;
+};
+
+const togglePreview = (track) => {
+  if (!track?.id) return;
+  previewTrackId.value = previewTrackId.value === track.id ? null : track.id;
 };
 
 const submitPost = async () => {
@@ -426,6 +465,7 @@ const submitPost = async () => {
   overflow: hidden;
   text-overflow: ellipsis;
   display: -webkit-box;
+  line-clamp: 2;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
 }

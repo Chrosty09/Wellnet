@@ -63,6 +63,16 @@
               </div>
             </div>
             <p class="post-content">{{ post.content }}</p>
+            <div v-if="getSpotifyEmbedUrl(post.content)" class="spotify-embed">
+              <iframe
+                :src="getSpotifyEmbedUrl(post.content)"
+                width="100%"
+                height="152"
+                frameborder="0"
+                allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+                loading="lazy"
+              ></iframe>
+            </div>
             <div class="post-actions">
               <span>❤️ {{ post.likes?.length || 0 }} likes</span>
               <span>💬 {{ post.comments?.length || 0 }} comentarios</span>
@@ -103,10 +113,31 @@ const authStore = useAuthStore();
 const posts = ref([]);
 const showPostsModal = ref(false);
 const newPostContent = ref('');
+const userNames = ref({});
 
 const handleLogout = () => {
   authStore.logout();
   router.push('/');
+};
+
+const fetchUserName = async (userId) => {
+  if (!userId || userNames.value[userId]) return userNames.value[userId];
+  try {
+    const { data } = await axios.get(`${API_CONFIG.BASE_URL}/api/users/${userId}`);
+    if (data.success && data.data?.name) {
+      userNames.value = { ...userNames.value, [userId]: data.data.name };
+      return data.data.name;
+    }
+  } catch (error) {
+    console.error('Error fetching user name:', error);
+  }
+  return undefined;
+};
+
+const hydrateUserNames = async (list) => {
+  const ids = [...new Set((list || []).map((p) => p.user_id).filter(Boolean))];
+  if (!ids.length) return;
+  await Promise.all(ids.map((id) => fetchUserName(id)));
 };
 
 const loadPosts = async () => {
@@ -114,6 +145,7 @@ const loadPosts = async () => {
     const { data } = await axios.get(`${API_CONFIG.BASE_URL}${API_CONFIG.ENDPOINTS.POSTS}`);
     if (data.success) {
       posts.value = data.data || [];
+      await hydrateUserNames(posts.value);
     }
   } catch (error) {
     console.error('Error loading posts:', error);
@@ -136,13 +168,29 @@ const createPost = async () => {
       posts.value.unshift(data.data);
       newPostContent.value = '';
       showPostsModal.value = false;
+      // Guardar el nombre del usuario si no está almacenado
+      if (authStore.user?.user_id && authStore.user?.name) {
+        userNames.value = {
+          ...userNames.value,
+          [authStore.user.user_id]: authStore.user.name
+        };
+      }
     }
   } catch (error) {
     console.error('Error creating post:', error);
   }
 };
 
-const getUserName = (userId) => (authStore.user?.user_id === userId ? 'Tú' : 'Usuario');
+const getUserName = (userId) => {
+  if (authStore.user?.user_id === userId) return 'Tú';
+  return userNames.value[userId] || 'Usuario';
+};
+
+const getSpotifyEmbedUrl = (text = '') => {
+  const match = text.match(/https?:\/\/open\.spotify\.com\/track\/([A-Za-z0-9]+)/i);
+  if (!match?.[1]) return '';
+  return `https://open.spotify.com/embed/track/${match[1]}`;
+};
 
 const formatDate = (dateString) => {
   if (!dateString) return '';
@@ -410,6 +458,14 @@ onMounted(() => {
   gap: 16px;
   font-size: 14px;
   color: var(--gray-600);
+}
+
+.spotify-embed {
+  margin: 12px 0;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
+  border: 1px solid rgba(47, 42, 36, 0.06);
 }
 
 .modal {
