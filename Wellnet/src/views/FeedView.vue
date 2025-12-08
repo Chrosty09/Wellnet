@@ -82,9 +82,16 @@ const loadMore = async () => {
       `${API_CONFIG.BASE_URL}${API_CONFIG.ENDPOINTS.TWITTER_FETCH}`
     );
 
-  } catch (error) {
+    // Si llegó aquí significa que NO hubo error 429 ni 400
+    // Así que recargamos el feed local
+    await fetchLocalFeed();
+    loading.value = false;
+    return; // ← IMPORTANTE
+  } 
+  
+  catch (error) {
 
-    // Mostrar banner si el backend responde 429
+    // Mostrar banner si el backend responde 429 (Rate Limit)
     if (error.response && error.response.status === 429) {
       waitMessage.value = error.response.data.message || "Debes esperar antes de actualizar.";
       showBanner.value = true;
@@ -99,14 +106,11 @@ const loadMore = async () => {
       return;
     }
 
+    // Otros errores
     console.error("Error inesperado al cargar tweets:", error);
+    loading.value = false;
   }
-
-  // Recarga el feed local
-  await fetchLocalFeed();
 };
-
-
 
 onMounted(() => {
   fetchLocalFeed();
