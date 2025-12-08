@@ -13,6 +13,12 @@
       </button>
     </nav>
 
+    <!-- Banner de Aviso -->
+     <div v-if="showBanner" class="twitter-banner">
+      {{ waitMessage }}
+     </div>
+
+
     <div class="feed-container">
       <div v-if="loading" class="loading">Cargando tweets...</div>
       
@@ -42,6 +48,10 @@ import { ref, onMounted } from 'vue';
 import axios from 'axios';
 import { API_CONFIG } from '@/config';
 
+// Para el Banner
+const waitMessage = ref("");
+const showBanner = ref(false);
+
 const tweets = ref([]);
 const loading = ref(false);
 
@@ -66,22 +76,36 @@ const fetchLocalFeed = async () => {
 // Ejecutar consulta REAL a Twitter (solo al presionar el botón)
 const loadMore = async () => {
   loading.value = true;
+
   try {
     const fetchResponse = await axios.post(
       `${API_CONFIG.BASE_URL}${API_CONFIG.ENDPOINTS.TWITTER_FETCH}`
     );
 
-    // Si Twitter devolvió restricción de tiempo (429)
-    if (fetchResponse.status === 429 || fetchResponse.data?.seconds_remaining) {
-      const remaining = fetchResponse.data.seconds_remaining;
-      alert(`Debes esperar ${remaining} segundos antes de cargar más tweets.`);
-    }
   } catch (error) {
-    console.error('Error fetching new tweets:', error);
-  } finally {
-    await fetchLocalFeed(); // Recarga el feed local actualizado
+
+    // Mostrar banner si el backend responde 429
+    if (error.response && error.response.status === 429) {
+      waitMessage.value = error.response.data.message || "Debes esperar antes de actualizar.";
+      showBanner.value = true;
+
+      // Ocultar banner después de 6 segundos
+      setTimeout(() => {
+        showBanner.value = false;
+        waitMessage.value = "";
+      }, 6000);
+
+      loading.value = false;
+      return;
+    }
+
+    console.error("Error inesperado al cargar tweets:", error);
   }
+
+  // Recarga el feed local
+  await fetchLocalFeed();
 };
+
 
 
 onMounted(() => {
@@ -190,6 +214,19 @@ onMounted(() => {
   color: var(--gray-600);
   padding-top: 12px;
   border-top: 1px solid var(--gray-200);
+}
+
+.twitter-banner {
+  background: #fff3cd;
+  color: #856404;
+  padding: 12px;
+  border: 1px solid #ffeeba;
+  border-radius: 6px;
+  margin: 15px auto;
+  max-width: 800px;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 500;
 }
 
 /* Mobile */
